@@ -3,6 +3,12 @@ FastAPI Application Entry Point for Nexora AI & Recommendations Service.
 Runs on Port 5004.
 """
 
+import sys
+from pathlib import Path
+
+# Ensure service root directory is in sys.path so 'app' is always resolvable
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI

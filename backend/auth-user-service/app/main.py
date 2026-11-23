@@ -2,6 +2,12 @@
 Flask Application Entry Point for Nexora Authentication & User Service.
 """
 
+import sys
+from pathlib import Path
+
+# Ensure service root directory is in sys.path so 'app' is always resolvable
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import os
 from flask import Flask, jsonify
 from flask_cors import CORS

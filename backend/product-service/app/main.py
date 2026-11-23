@@ -2,6 +2,12 @@
 FastAPI Application Entry Point for Nexora Product Service.
 """
 
+import sys
+from pathlib import Path
+
+# Ensure service root directory is in sys.path so 'app' is always resolvable
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
