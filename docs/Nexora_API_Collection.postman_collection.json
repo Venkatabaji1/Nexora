@@ -1,0 +1,408 @@
+{
+  "info": {
+    "name": "Nexora AI-Powered Marketplace API Collection",
+    "_postman_id": "nexora-monorepo-full-api-v1",
+    "description": "Complete Postman & Thunder Client collection for Nexora Electronics Marketplace. Covers all 4 Microservices (Auth, Product, Order, AI) and the API Gateway.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refresh_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "product_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "order_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Auth & User Service (Port 5001 / Gateway: 8000)",
+      "item": [
+        {
+          "name": "Register Customer",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sarah Connor\",\n  \"email\": \"sarah@example.com\",\n  \"password\": \"SecurePass123!\",\n  \"phone\": \"+919876543210\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"] }
+          }
+        },
+        {
+          "name": "Register Seller",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Marcus Tech\",\n  \"email\": \"marcus@gadgets.com\",\n  \"password\": \"SellerPass123!\",\n  \"business_name\": \"CyberGadgets Pro\",\n  \"business_description\": \"Direct importer of premium audio and mechanical keyboards.\",\n  \"contact_phone\": \"+919876543211\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/register-seller", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register-seller"] }
+          }
+        },
+        {
+          "name": "Login (Admin / Seller / Customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.data && jsonData.data.access_token) {",
+                  "    pm.collectionVariables.set('jwt_token', jsonData.data.access_token);",
+                  "    pm.collectionVariables.set('refresh_token', jsonData.data.refresh_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@nexora.com\",\n  \"password\": \"Admin@Nexora2026!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Refresh Access Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/refresh", "host": ["{{baseUrl}}"], "path": ["api", "auth", "refresh"] }
+          }
+        },
+        {
+          "name": "Logout Session",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/logout", "host": ["{{baseUrl}}"], "path": ["api", "auth", "logout"] }
+          }
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users/profile", "host": ["{{baseUrl}}"], "path": ["api", "users", "profile"] }
+          }
+        },
+        {
+          "name": "Admin: Get Sellers List",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users/sellers?status=pending", "host": ["{{baseUrl}}"], "path": ["api", "users", "sellers"], "query": [{ "key": "status", "value": "pending" }] }
+          }
+        },
+        {
+          "name": "Admin: Update Seller Status",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\",\n  \"admin_notes\": \"Verified business credentials and compliance.\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/users/sellers/SELLER_ID_HERE/status", "host": ["{{baseUrl}}"], "path": ["api", "users", "sellers", "SELLER_ID_HERE", "status"] }
+          }
+        },
+        {
+          "name": "Admin: User Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users/stats", "host": ["{{baseUrl}}"], "path": ["api", "users", "stats"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Product & Category Service (Port 5002 / Gateway: 8000)",
+      "item": [
+        {
+          "name": "List Products (Multi-Facet Filter)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/products?category_id=laptops&min_price=50000&max_price=350000&sort_by=newest",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products"],
+              "query": [
+                { "key": "category_id", "value": "laptops" },
+                { "key": "min_price", "value": "50000" },
+                { "key": "max_price", "value": "350000" },
+                { "key": "sort_by", "value": "newest" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Product Details by ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/products/{{product_id}}", "host": ["{{baseUrl}}"], "path": ["api", "products", "{{product_id}}"] }
+          }
+        },
+        {
+          "name": "Create Product (Seller / Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Dell XPS 15 OLED (2026)\",\n  \"description\": \"Intel Core Ultra 9 processor with NVIDIA RTX 4070 8GB GPU, 32GB DDR5 RAM, 1TB NVMe Gen4 SSD, and 3.5K OLED touchscreen display.\",\n  \"brand\": \"Dell\",\n  \"category_id\": \"laptops\",\n  \"price\": 249999.0,\n  \"discount_percent\": 8.0,\n  \"stock\": 12,\n  \"images\": [\"https://images.unsplash.com/photo-1593642632823-8f785ba67e45\"],\n  \"specifications\": {\n    \"processor\": \"Intel Core Ultra 9 185H\",\n    \"ram\": \"32GB DDR5\",\n    \"storage\": \"1TB NVMe SSD\",\n    \"display\": \"15.6 inch 3.5K OLED Touch\"\n  },\n  \"is_active\": true\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/products", "host": ["{{baseUrl}}"], "path": ["api", "products"] }
+          }
+        },
+        {
+          "name": "Update Product Inventory & Price",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 239999.0,\n  \"stock\": 15,\n  \"discount_percent\": 10.0\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/products/{{product_id}}", "host": ["{{baseUrl}}"], "path": ["api", "products", "{{product_id}}"] }
+          }
+        },
+        {
+          "name": "Seller Inventory Stats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/products/seller/stats", "host": ["{{baseUrl}}"], "path": ["api", "products", "seller", "stats"] }
+          }
+        },
+        {
+          "name": "List All Categories",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/categories", "host": ["{{baseUrl}}"], "path": ["api", "categories"] }
+          }
+        },
+        {
+          "name": "Post Customer Review",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Exceptional battery life, stunning OLED screen, and zero thermal throttling.\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/products/{{product_id}}/reviews", "host": ["{{baseUrl}}"], "path": ["api", "products", "{{product_id}}", "reviews"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Order, Cart & Checkout Service (Port 5003 / Gateway: 8000)",
+      "item": [
+        {
+          "name": "Get Shopping Cart",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/cart", "host": ["{{baseUrl}}"], "path": ["api", "cart"] }
+          }
+        },
+        {
+          "name": "Add Item to Cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{product_id}}\",\n  \"quantity\": 1\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/cart/items", "host": ["{{baseUrl}}"], "path": ["api", "cart", "items"] }
+          }
+        },
+        {
+          "name": "View Wishlist",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/wishlist", "host": ["{{baseUrl}}"], "path": ["api", "wishlist"] }
+          }
+        },
+        {
+          "name": "Toggle Wishlist Item",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{product_id}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/wishlist/toggle", "host": ["{{baseUrl}}"], "path": ["api", "wishlist", "toggle"] }
+          }
+        },
+        {
+          "name": "Checkout Order (COD)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shipping_address\": {\n    \"full_name\": \"Alex Mercer\",\n    \"phone\": \"+919876543210\",\n    \"street_address\": \"Penthouse 404, Cyber Heights\",\n    \"city\": \"Bengaluru\",\n    \"state\": \"Karnataka\",\n    \"postal_code\": \"560100\"\n  },\n  \"payment_method\": \"Cash on Delivery\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/orders/checkout", "host": ["{{baseUrl}}"], "path": ["api", "orders", "checkout"] }
+          }
+        },
+        {
+          "name": "Get My Orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/orders/my-orders", "host": ["{{baseUrl}}"], "path": ["api", "orders", "my-orders"] }
+          }
+        },
+        {
+          "name": "Cancel Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Changed mind regarding color variant.\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/orders/{{order_id}}/cancel", "host": ["{{baseUrl}}"], "path": ["api", "orders", "{{order_id}}", "cancel"] }
+          }
+        },
+        {
+          "name": "Seller Fulfillment Orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/orders/seller/my-orders", "host": ["{{baseUrl}}"], "path": ["api", "orders", "seller", "my-orders"] }
+          }
+        },
+        {
+          "name": "Seller Update Order Status",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"shipped\",\n  \"note\": \"Dispatched via BlueDart Express Air AWB#9871234.\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/orders/{{order_id}}/status", "host": ["{{baseUrl}}"], "path": ["api", "orders", "{{order_id}}", "status"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. AI Assistant & Recommendations (Port 5004 / Gateway: 8000)",
+      "item": [
+        {
+          "name": "Chat with AI Shopping Assistant",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"I need a high-performance laptop for coding under ₹1,20,000 with at least 16GB RAM\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/ai/chat", "host": ["{{baseUrl}}"], "path": ["api", "ai", "chat"] }
+          }
+        },
+        {
+          "name": "Get Content-based Similar Recommendations",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/ai/recommendations?product_id={{product_id}}&limit=4", "host": ["{{baseUrl}}"], "path": ["api", "ai", "recommendations"], "query": [{ "key": "product_id", "value": "{{product_id}}" }, { "key": "limit", "value": "4" }] }
+          }
+        },
+        {
+          "name": "Get Trending Electronics",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/ai/recommendations/trending?limit=6", "host": ["{{baseUrl}}"], "path": ["api", "ai", "recommendations", "trending"], "query": [{ "key": "limit", "value": "6" }] }
+          }
+        },
+        {
+          "name": "Parse Query Intent",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"Show cheapest Sony noise cancelling headphones below 25k with fast charging\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/ai/parse-intent", "host": ["{{baseUrl}}"], "path": ["api", "ai", "parse-intent"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Gateway Health & Status",
+      "item": [
+        {
+          "name": "API Gateway Health Check",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/gateway/health", "host": ["{{baseUrl}}"], "path": ["api", "gateway", "health"] }
+          }
+        }
+      ]
+    }
+  ]
+}

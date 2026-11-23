@@ -1,0 +1,63 @@
+"""
+FastAPI Application Entry Point for Nexora AI & Recommendations Service.
+Runs on Port 5004.
+"""
+
+import os
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from app.config.settings import settings
+from app.routes.ai_routes import router as ai_router
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+
+
+app = FastAPI(
+    title="Nexora AI & Recommendations Service",
+    description="FastAPI microservice for natural language conversational electronics shopping assistance and dynamic recommendation engines.",
+    version="1.0.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+    lifespan=lifespan,
+)
+
+# CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Mount Routers
+app.include_router(ai_router)
+
+
+@app.get("/api/ai/health", tags=["Health"])
+@app.get("/health", tags=["Health"])
+def health_check():
+    return {
+        "status": "healthy",
+        "service": "ai-service",
+        "port": settings.PORT,
+        "ai_provider": settings.AI_PROVIDER,
+    }
+
+
+@app.get("/", tags=["Root"])
+def root():
+    return {
+        "service": "Nexora AI & Recommendations Service",
+        "version": "1.0.0",
+        "docs": "/docs",
+    }
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("app.main:app", host="0.0.0.0", port=settings.PORT, reload=True)

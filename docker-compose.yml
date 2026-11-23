@@ -1,0 +1,178 @@
+version: '3.8'
+
+services:
+  # ==========================================================
+  # REDIS DISTRIBUTED CACHE
+  # ==========================================================
+  redis:
+    image: redis:7-alpine
+    container_name: nexora-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - nexora-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================================
+  # SERVICE 1: AUTH & USER SERVICE (Flask)
+  # ==========================================================
+  auth-service:
+    build:
+      context: ./backend/auth-user-service
+      dockerfile: Dockerfile
+    container_name: nexora-auth-service
+    restart: unless-stopped
+    ports:
+      - "${AUTH_SERVICE_PORT:-5001}:5001"
+    environment:
+      - PORT=5001
+      - MONGO_URI=${MONGO_URI}
+      - MONGO_DB_NAME=${MONGO_DB_NAME:-nexora_db}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=0
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - JWT_REFRESH_SECRET_KEY=${JWT_REFRESH_SECRET_KEY}
+      - JWT_ALGORITHM=${JWT_ALGORITHM:-HS256}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - nexora-network
+
+  # ==========================================================
+  # SERVICE 2: PRODUCT & CATALOG SERVICE (FastAPI)
+  # ==========================================================
+  product-service:
+    build:
+      context: ./backend/product-service
+      dockerfile: Dockerfile
+    container_name: nexora-product-service
+    restart: unless-stopped
+    ports:
+      - "${PRODUCT_SERVICE_PORT:-5002}:5002"
+    environment:
+      - PRODUCT_SERVICE_PORT=5002
+      - MONGO_URI=${MONGO_URI}
+      - MONGO_DB_NAME=${MONGO_DB_NAME:-nexora_db}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=0
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - JWT_ALGORITHM=${JWT_ALGORITHM:-HS256}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - nexora-network
+
+  # ==========================================================
+  # SERVICE 3: ORDER, CART & WISHLIST SERVICE (FastAPI)
+  # ==========================================================
+  order-service:
+    build:
+      context: ./backend/order-service
+      dockerfile: Dockerfile
+    container_name: nexora-order-service
+    restart: unless-stopped
+    ports:
+      - "${ORDER_SERVICE_PORT:-5003}:5003"
+    environment:
+      - ORDER_SERVICE_PORT=5003
+      - MONGO_URI=${MONGO_URI}
+      - MONGO_DB_NAME=${MONGO_DB_NAME:-nexora_db}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=0
+      - PRODUCT_SERVICE_URL=http://product-service:5002
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - JWT_ALGORITHM=${JWT_ALGORITHM:-HS256}
+    depends_on:
+      redis:
+        condition: service_healthy
+      product-service:
+        condition: service_started
+    networks:
+      - nexora-network
+
+  # ==========================================================
+  # SERVICE 4: AI ASSISTANT & RECOMMENDATIONS (FastAPI)
+  # ==========================================================
+  ai-service:
+    build:
+      context: ./backend/ai-service
+      dockerfile: Dockerfile
+    container_name: nexora-ai-service
+    restart: unless-stopped
+    ports:
+      - "${AI_SERVICE_PORT:-5004}:5004"
+    environment:
+      - AI_SERVICE_PORT=5004
+      - MONGO_URI=${MONGO_URI}
+      - MONGO_DB_NAME=${MONGO_DB_NAME:-nexora_db}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=0
+      - PRODUCT_SERVICE_URL=http://product-service:5002
+      - AI_PROVIDER=${AI_PROVIDER:-MOCK}
+      - LLM_API_KEY=${LLM_API_KEY}
+      - LLM_MODEL=${LLM_MODEL:-gemini-1.5-flash}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - JWT_ALGORITHM=${JWT_ALGORITHM:-HS256}
+    depends_on:
+      redis:
+        condition: service_healthy
+      product-service:
+        condition: service_started
+    networks:
+      - nexora-network
+
+  # ==========================================================
+  # FRONTEND STOREFRONT (React 18 + Vite + Nginx)
+  # ==========================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: nexora-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    networks:
+      - nexora-network
+
+  # ==========================================================
+  # API GATEWAY (Nginx Reverse Proxy on Port 8000)
+  # ==========================================================
+  api-gateway:
+    image: nginx:alpine
+    container_name: nexora-api-gateway
+    restart: unless-stopped
+    ports:
+      - "${GATEWAY_PORT:-8000}:8000"
+    volumes:
+      - ./infrastructure/docker/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - auth-service
+      - product-service
+      - order-service
+      - ai-service
+      - frontend
+    networks:
+      - nexora-network
+
+networks:
+  nexora-network:
+    driver: bridge
+
+volumes:
+  redis_data:
+    driver: local
