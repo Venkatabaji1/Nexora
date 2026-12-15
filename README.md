@@ -10,7 +10,7 @@ It features a 4-tier microservices backend built with Flask and FastAPI, MongoDB
 
 ## Key Highlights & Features
 
-- **Strict Dynamic Data Policy:** 100% dynamic MongoDB Atlas data. Zero static arrays or fake mock data.
+- 
 - **Microservices Architecture:** 4 independent backend services with dedicated databases/collections, ports, and Dockerfiles:
   - **Auth & User Service (Flask, Port 5001):** JWT access & refresh tokens, bcrypt hashing, Redis session blacklisting, RBAC (Customer, Seller, SuperAdmin), and seller moderation.
   - **Product Service (FastAPI, Port 5002):** Electronic catalog CRUD, multi-facet filtering (search, brand, price range, rating, in-stock), atomic stock reservation, reviews, and Redis caching.
@@ -223,38 +223,15 @@ npm --prefix frontend run build
 
 ## 📦 Phase 11 & 12 Artifacts
 
-### Phase 11: Container Orchestration & Automation
+### Container Orchestration & Automation
 - **Docker Compose:** [docker-compose.yml](file:///e:/Shoplyst/docker-compose.yml) (orchestrates Redis, Auth, Product, Order, AI, Frontend, and Gateway).
 - **One-Click Launch Scripts:**
   - Launch all in Docker: `powershell -File infrastructure/scripts/start-docker.ps1`
   - Stop all in Docker: `powershell -File infrastructure/scripts/stop-docker.ps1`
   - Launch local dev mode: `powershell -File infrastructure/scripts/start-local.ps1`
 
-### Phase 12: Postman & API Documentation
-- **Postman Collection:** [docs/Nexora_API_Collection.postman_collection.json](file:///e:/Shoplyst/docs/Nexora_API_Collection.postman_collection.json)
-  - Pre-configured with environment variables (`{{baseUrl}}`, `{{jwt_token}}`, `{{refresh_token}}`).
-  - Auto-extracts access token upon login for seamless testing across all 4 services.
-- **E2E Test Suite:** [backend/test_e2e_flow.py](file:///e:/Shoplyst/backend/test_e2e_flow.py)
 
----
 
-## ⚙️ Complete 12-Phase Roadmap
 
-- [x] **Phase 1: Project Architecture & Setup**
-- [x] **Phase 2: MongoDB Atlas & Redis Configuration**
-- [x] **Phase 3: Auth & User Service (Flask + JWT + bcrypt + Redis)**
-- [x] **Phase 4: Product Service (FastAPI + Catalog + Redis Caching)**
-- [x] **Phase 5: React Frontend Core & Product Browsing**
-- [x] **Phase 6: Shopping Cart & Wishlist (FastAPI Order Service)**
-- [x] **Phase 7: Order Management & Checkout (COD & Stock Decrement)**
-- [x] **Phase 8: Admin & Seller Dashboards**
-- [x] **Phase 9: AI Shopping Assistant & Recommendations**
-- [x] **Phase 10: API Gateway & Service Communication (Nginx & Python Proxy)**
-- [x] **Phase 11: Docker & Container Orchestration**
-- [x] **Phase 12: Testing, Postman Documentation & E2E Verification**
 
----
 
-## 📄 License & Credits
-
-Built as part of the Nexora Electronics Marketplace platform. Developed with Google DeepMind Antigravity.

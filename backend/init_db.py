@@ -13,6 +13,14 @@ import bcrypt
 from pymongo import MongoClient, ASCENDING, DESCENDING, TEXT
 from pymongo.errors import ConnectionFailure, ServerSelectionTimeoutError
 
+# Configure dnspython with public nameservers to prevent Windows DNS SRV lookup timeouts on Atlas
+try:
+    import dns.resolver
+    dns.resolver.default_resolver = dns.resolver.Resolver(configure=False)
+    dns.resolver.default_resolver.nameservers = ['8.8.8.8', '1.1.1.1', '8.8.4.4']
+except Exception:
+    pass
+
 # Load .env from root
 root_dir = Path(__file__).resolve().parent.parent
 env_path = root_dir / ".env"
