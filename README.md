@@ -221,7 +221,7 @@ npm --prefix frontend run build
 
 ---
 
-## 📦 Phase 11 & 12 Artifacts
+
 
 ### Container Orchestration & Automation
 - **Docker Compose:** [docker-compose.yml](file:///e:/Shoplyst/docker-compose.yml) (orchestrates Redis, Auth, Product, Order, AI, Frontend, and Gateway).
