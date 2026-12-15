@@ -3,6 +3,14 @@ from pymongo import MongoClient, ASCENDING, DESCENDING
 from pymongo.errors import ConnectionFailure, ServerSelectionTimeoutError
 from app.config.settings import settings
 
+# Configure dnspython with public nameservers to prevent Windows DNS SRV lookup timeouts on Atlas
+try:
+    import dns.resolver
+    dns.resolver.default_resolver = dns.resolver.Resolver(configure=False)
+    dns.resolver.default_resolver.nameservers = ['8.8.8.8', '1.1.1.1', '8.8.4.4']
+except Exception:
+    pass
+
 logger = logging.getLogger("order_service.db")
 logging.basicConfig(level=logging.INFO)
 

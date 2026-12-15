@@ -65,16 +65,19 @@ class AuthService:
         access_token = jwt.encode(access_payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
         refresh_token = jwt.encode(refresh_payload, settings.JWT_REFRESH_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
-        # Store session in Redis
-        session_data = {
-            "user_id": user_id,
-            "email": user_doc["email"],
-            "role": user_doc.get("role"),
-            "access_jti": jti,
-            "login_time": now.isoformat(),
-        }
-        ttl = settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400
-        RedisSessionManager.set_session(user_id, session_data, ttl_seconds=ttl)
+        # Store session in Redis if available (non-blocking)
+        try:
+            session_data = {
+                "user_id": user_id,
+                "email": user_doc["email"],
+                "role": user_doc.get("role"),
+                "access_jti": jti,
+                "login_time": now.isoformat(),
+            }
+            ttl = settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400
+            RedisSessionManager.set_session(user_id, session_data, ttl_seconds=ttl)
+        except Exception:
+            pass
 
         return access_token, refresh_token, jti
 

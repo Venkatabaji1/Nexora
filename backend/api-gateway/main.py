@@ -4,6 +4,8 @@ Provides single-port reverse proxying for local development and unified microser
 """
 
 import os
+import time
+from datetime import datetime
 from pathlib import Path
 from dotenv import load_dotenv
 import httpx
@@ -54,6 +56,20 @@ def resolve_upstream(path: str) -> str:
         return AI_SERVICE_URL
     else:
         return FRONTEND_URL
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """Logs every incoming request with timestamp, route, status code, and latency."""
+    start_time = time.time()
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    response = await call_next(request)
+
+    elapsed_ms = (time.time() - start_time) * 1000
+    upstream = resolve_upstream(request.url.path)
+    print(f"[{timestamp}] {request.method:<6} {request.url.path:<32} -> {response.status_code} ({elapsed_ms:6.1f}ms) -> {upstream}")
+    return response
 
 
 @app.get("/api/gateway/health", tags=["Health"])
@@ -139,5 +155,13 @@ async def proxy_all(request: Request, path: str):
 
 if __name__ == "__main__":
     import uvicorn
-    print(f"🚀 Starting Nexora API Gateway on Port {GATEWAY_PORT}...")
-    uvicorn.run("main:app", host="0.0.0.0", port=GATEWAY_PORT, reload=True)
+    from uvicorn.config import LOGGING_CONFIG
+
+    # Include timestamps in Uvicorn terminal logs
+    LOGGING_CONFIG["formatters"]["default"]["fmt"] = "%(asctime)s [%(levelname)s] %(message)s"
+    LOGGING_CONFIG["formatters"]["default"]["datefmt"] = "%Y-%m-%d %H:%M:%S"
+    LOGGING_CONFIG["formatters"]["access"]["fmt"] = "%(asctime)s [%(levelname)s] %(client_addr)s - \"%(request_line)s\" %(status_code)s"
+    LOGGING_CONFIG["formatters"]["access"]["datefmt"] = "%Y-%m-%d %H:%M:%S"
+
+    print(f" Starting Nexora API Gateway on Port {GATEWAY_PORT}...")
+    uvicorn.run("main:app", host="0.0.0.0", port=GATEWAY_PORT, reload=True, log_config=LOGGING_CONFIG)
